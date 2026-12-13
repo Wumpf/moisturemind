@@ -9,12 +9,14 @@ const ADVERTISING_DURATION_SECS: u16 = 2;
 // Use the voltage sampled under sensor load, not a resting/post-advertising value.
 const MOISTURE_CUTOFF_MV: u16 = 3250;
 
+// Home Assistant keeps trigger-based devices available between transmissions.
+const BTHOME_TRIGGER_BASED: u8 = 1 << 2;
+
 const BTHOME_VOLTAGE_U16: u8 = 0x0C; // Millivolts (BTHome scales by 0.001 V).
 const BTHOME_POWER: u8 = 0x10; // Binary power presence, not watts.
 const BTHOME_BATTERY_CHARGING: u8 = 0x16;
 const BTHOME_MOISTURE_U8: u8 = 0x2F;
 
-#[expect(clippy::identity_op)]
 async fn advertise_readings(sd: &'static Softdevice, data: Measurements) {
     // Our custom service UUID `d805d254-01f2-42c2-ab6c-798366bf1a4d` in little endian.
     // Disabled, see below why.
@@ -36,9 +38,7 @@ async fn advertise_readings(sd: &'static Softdevice, data: Measurements) {
 
     // See https://bthome.io/format/
     const BTHOME_UUID: [u8; 2] = 0xFCD2_u16.to_le_bytes(); // 0xFCD2 BTHome service UUID (sponsored by Allterco Robotics)
-    const BTHOME_FLAGS: u8 = (0 << 0) + // No encryption.
-    (0 << 2) + // Not a trigger based device.
-    (2 << 5); // BTHome version 2.0
+    const BTHOME_FLAGS: u8 = (2 << 5) | BTHOME_TRIGGER_BASED; // BTHome v2, unencrypted.
 
     let voltage = data.battery.millivolts.to_le_bytes();
 
